@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intervju 2</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #1e1e2f, #3a3a6a);
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+/* 🃏 CARD STACK + DEPTH */
+.quiz-container {
+    width: 90%;
+    max-width: 420px;
+    padding: 25px;
+    border-radius: 15px;
+
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+
+    transform: perspective(1000px) rotateX(0deg);
+    transform-origin: center;
+
+    transition: transform 0.45s ease, opacity 0.3s ease;
+}
+
+.card-out {
+    transform: perspective(1000px) rotateX(25deg) translateY(-40px);
+    opacity: 0;
+}
+
+.card-in {
+    transform: perspective(1000px) rotateX(0deg) translateY(0);
+    opacity: 1;
+}
+
+.progress-bar {
+    height: 10px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 20px;
+}
+
+.progress {
+    height: 100%;
+    width: 0%;
+    background: #00ffcc;
+    transition: width 0.3s;
+}
+
+h2 {
+    font-size: 1.3rem;
+}
+
+.option {
+    background: rgba(255,255,255,0.1);
+    padding: 12px;
+    border-radius: 8px;
+    margin: 8px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.option input {
+    transform: scale(1.2);
+}
+
+.correct {
+    background: #00c853 !important;
+}
+
+.wrong {
+    background: #d50000 !important;
+}
+
+button {
+    margin-top: 20px;
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    background: #00ffcc;
+    color: black;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+@media (max-width: 500px) {
+    .quiz-container {
+        padding: 18px;
+    }
+
+    h2 {
+        font-size: 1.1rem;
+    }
+
+    .option {
+        padding: 14px;
+        font-size: 0.95rem;
+    }
+
+    button {
+        padding: 16px;
+    }
+}
+
+.option {
+    -webkit-tap-highlight-color: transparent;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="quiz-container">
+    <div class="progress-bar">
+        <div class="progress" id="progress"></div>
+    </div>
+
+    <h2 id="question"></h2>
+    <div id="answers"></div>
+
+    <button onclick="nextQuestion()">Nästa</button>
+</div>
+
+<script>
+
+const quiz = [
+    {
+        question: "Vilka av följande är viktiga aspekter att tänka på vid intervjuer med barn jämfört med intervjuer med vuxna?",
+        answers: ["Att antecknande under intervjun helst ska undvikas",
+        "Att intervjuer med barn alltid ska vara strikt standardiserade för att minska variation",
+        "Att intervjuaren bör anteckna kontinuerligt för att säkerställa korrekt dokumentation",
+        "Att intervjun och frågorna kan konretiseras med hjälp av olika metoder, så som målande eller fotoelicitering",
+        "Att det förekommer en generationsordning",
+        "Att intervjuer med barn ska undvika lek och kreativa inslag eftersom det kan störa resultaten",
+        "Att vuxna inte behöver anpassa sitt språk eftersom barn förstår samma begrepp som vuxna",
+        "Att man ska försöka skapa en situation som ger förutsättningar för en så jämlik kommunikation som möjligt",
+        "Att se svaren på frågorna i sitt sammanhang (saker i rummet kan påverka barnet)",],
+        correct: [0, 3, 4, 7, 8]
+    },
+    {
+        question: "Vilka av följande är fördelar med att intervjua barn i grupp?",
+        answers: ["Att den strukturella ojämlikheten mellan barn och vuxna utjämnas",
+        "Att forskaren inte behöver förbereda en intervjuguide",
+        "Att de intervjuade kan ge stöd åt varandra och stimulera till vidare och djupare diskussion",
+        "Att gruppintervjuer alltid ger mer “korrekta” svar eftersom barn korrigerar varandra vid felaktigheter",],
+        correct: [0, 2]
+    },
+    {
+        question: "Vilka av följande är potentiella nackdelar med fokusgrupp- eller gruppintervjuer",
+        answers: ["Att gruppintervjuer minskar risken för missförstånd eftersom deltagarna alltid korrigerar varandra korrekt",
+        "Att fokusgrupper är särskilt bra för att samla in mycket detaljerade individuella livsberättelser",
+        "Att en ojämn fördelning av talutrymme kan uppstå, där vissa personer tar över och dominerar samtalet",
+        "Att deltagare kan falla för grupptryck och anpassa sina svar efter vad de tror är acceptabelt i gruppen",
+        "Att det kan vara svårare att få svar på känsliga frågor eller andra frågor som folk helst besvarar på tu man hand",],
+        correct: [2, 3, 4]
+    },
+    {
+        question: "Vilka av följande är fördelar med att spela in en intervju?",
+        answers: ["Att forskaren kan fokusera mer på samtalet och relationen till respondenten istället för att skriva hela tiden",
+        "Att det fångar tonfall och pauser och liknande, som inte lika lätt kan noteras i nedskriven text",
+        "Att inspelning eliminerar behovet av att tolka materialet i efterhand",
+        "Att inspelningar alltid kan användas fritt utan hänsyn till konfidentialitet",],
+        correct: [0, 1]
+    },
+    {
+        question: "Vilka av följande är nackdelar med att spela in en intervju?",
+        answers: ["Att inspelning eliminerar alla etiska problem eftersom samtycke inte längre krävs",
+        "Att inspelat material inte behöver tolkas eftersom det är objektivt i sig",
+        "Att det kan påverka deltagarnas öppenhet och göra dem nervösa",
+        "Att det kan uppstå tekniska problem",],
+        correct: [2, 3]
+    },
+    {
+        question: "Vilka av följande är fördelar med en pilot-/provintervjuer?",
+        answers: ["Att pilotintervjuer garanterar att inga problem kan uppstå i den riktiga intervjun",
+        "Att de tekniska verktygen kan prövas, liksom platsens lämplighet",
+        "Att pilotintervjuer eliminerar behovet av etiska överväganden i den riktiga datainsamlingen",
+        "Att frågorna kan testas och förbättras, och tidsåtgången bedömas",],
+        correct: [1, 4]
+    },
+    {
+        question: "Vad är namnet på det forskningsetiska kravet att forskaren enbart ska bedriva forskning med personer som uttryckligen har samtyckt till att delta",
+        answers: ["Relevanskravet",
+        "Informationskravet",
+        "Integritetskravet",
+        "Samtyckeskravet",
+        "Dokumentationskravet",
+        "Konfidentialitetskravet",
+        "Nyttjandekravet",
+        "Transparenskravet",],
+        correct: [3]
+    },
+    {
+        question: "Vad är namnet på det forskningsetiska kravet att de som deltar i en forskningsstudie måste veta att inga personliga uppgifter sprids till obehöriga – att materialet ska förvaras på ett betryggande sätt, och att forskningsrapporter ska utformas så att det inte går att identifiera enskilda personer?",
+        answers: ["Relevanskravet",
+        "Informationskravet",
+        "Integritetskravet",
+        "Samtyckeskravet",
+        "Dokumentationskravet",
+        "Konfidentialitetskravet",
+        "Nyttjandekravet",
+        "Transparenskravet",],
+        correct: [5]
+    },
+    
+    {
+        question: "Vad är namnet på det forskningsetiska kravet att deltagarna ska informeras om studies syfte, institutionsanknytning och vem som finansierar projektet, de ska upplysas om frivillighet att uppgifterna bara ska användas till forskning?",
+        answers: ["Relevanskravet",
+        "Informationskravet",
+        "Integritetskravet",
+        "Samtyckeskravet",
+        "Dokumentationskravet",
+        "Konfidentialitetskravet",
+        "Nyttjandekravet",
+        "Transparenskravet",],
+        correct: [1]
+    },
+    {
+        question: "Vad är namnet på det forskningsetiska kravet att uppgifter om enskilda personer som samlas in för forskning inte får användas för andra ändamål (t.ex. kommersiella) och inte heller får användas för åtgärder som påverkar den enskilda deltagaren personligen",
+        answers: ["Relevanskravet",
+        "Informationskravet",
+        "Integritetskravet",
+        "Samtyckeskravet",
+        "Dokumentationskravet",
+        "Konfidentialitetskravet",
+        "Nyttjandekravet",
+        "Transparenskravet",],
+        correct: [6]
+    },
+    {
+        question: "Vilka av följande frågor är öppna, utforskande och ickevärderande omformuleringar av frågan [i]Gillar du att läsa?[/i]",
+        answers: ["Hur ser ditt förhållande till läsning ut?",
+"Varför gillar du inte att läsa?",
+"Kan du berätta om dina erfarenheter av läsning?",
+"Tycker du att läsning är bra eller dåligt?",
+"Hur brukar du uppleva läsning i din vardag?",
+"Läser du mycket, lite eller ingenting alls?",
+"Vad är det som gör att du gillar att läsa?",
+"Vad tänker du om läsning generellt?",],
+        correct: [0, 2, 4, 7]
+    },
+    {
+        question: "Vilka av följande frågor är öppna, utforskande och ickevärderande omformuleringar av frågan [i]Brukar du gå till biblioteket?[/i]",
+        answers: [
+  "Hur ser ditt förhållande till läsning ut?",
+  "Varför gillar du inte att läsa?",
+  "Kan du berätta om dina erfarenheter av läsning?",
+  "Tycker du att läsning är bra eller dåligt?",
+  "Hur brukar du uppleva läsning i din vardag?",
+  "Läser du mycket, lite eller ingenting alls?",
+  "Vad är det som gör att du gillar att läsa?",
+  "Vad tänker du om läsning generellt?"
+],
+        correct: [0, 2, 4, 6]
+    },
+    {
+        question: "Vilka är rimliga och relevanta följdfrågor till frågan [i]Berätta om den senaste boken du verkligen uppskattade[/i]",
+        answers: [
+  "Vad var det som gjorde att du uppskattade boken?",
+  "Hur skulle du beskriva handlingen i boken?",
+  "Läser du ofta böcker egentligen?",
+  "Minns du någon särskild scen eller del som gjorde intryck på dig?",
+  "Varför gillar vissa människor böcker och andra inte?",
+  "Vad handlade boken om, så som du uppfattade den?",
+  "Tycker du att böcker är bättre än filmer?",
+  "Hur kom det sig att du valde just den boken?"
+],
+        correct: [0, 1, 3, 5, 7]
+    },
+    {
+        question: "Vilka är rimliga och relevanta följdfrågor till frågan [i]Berätta hur du avgör trovärdigheten i de forskningsartiklar du använder[/i]",
+        answers: [
+  "Vilka kriterier brukar du använda för att bedöma trovärdighet?",
+  "Kan du ge exempel på en artikel du tyckte var särskilt trovärdig?",
+  "Tycker du att artiklar från internet är dåliga?",
+  "Hur jämför du olika källor innan du bestämmer dig för att använda en?",
+  "Vilken är den mest intressanta forskaren du känner till?",
+  "Vilka metoder använder du för att kontrollera fakta i artiklar?",
+  "Har du någonsin fuskat när du använt artiklar?",
+  "Hur avgör du skillnaden mellan primär- och sekundärkällor?"
+],
+        correct: [0, 1, 3, 5, 7]
+    },
+];
+
+let currentQuestion = 0;
+let score = 0;
+let maxScore = 0;
+
+quiz.forEach(q => {
+    maxScore += q.correct.length;
+});
+
+function loadQuestion() {
+    const q = quiz[currentQuestion];
+    document.getElementById("question").innerText = q.question;
+
+    const answersDiv = document.getElementById("answers");
+    answersDiv.innerHTML = "";
+
+    q.answers.forEach((answer, index) => {
+        const label = document.createElement("label");
+        label.classList.add("option");
+
+        label.innerHTML = `
+            <input type="checkbox" value="${index}">
+            ${answer}
+        `;
+
+        answersDiv.appendChild(label);
+    });
+
+    updateProgress();
+}
+
+/* 🎮 CARD TRANSITION (STACK EFFECT) */
+function cardTransition(callback) {
+    const box = document.querySelector(".quiz-container");
+
+    box.classList.remove("card-in");
+    box.classList.add("card-out");
+
+    setTimeout(() => {
+        callback();
+
+        box.classList.remove("card-out");
+        box.classList.add("card-in");
+    }, 200);
+}
+
+function nextQuestion() {
+
+    const q = quiz[currentQuestion];
+    const checkboxes = document.querySelectorAll("input[type='checkbox']");
+
+    let selected = [];
+
+    checkboxes.forEach(cb => {
+        if (cb.checked) {
+            selected.push(parseInt(cb.value));
+        }
+    });
+
+    if (selected.length === 0) {
+        alert("Välj minst ett svar!");
+        return;
+    }
+
+    // Poäng
+    selected.forEach(i => {
+        if (q.correct.includes(i)) {
+            score++;
+        } else {
+            score--;
+        }
+    });
+
+    // Visuell feedback
+    checkboxes.forEach(cb => {
+        const parent = cb.parentElement;
+        const index = parseInt(cb.value);
+
+        if (q.correct.includes(index)) {
+            parent.classList.add("correct");
+        } else if (cb.checked) {
+            parent.classList.add("wrong");
+        }
+    });
+
+    /* 🃏 BYT KORT MED DEPTH EFFECT */
+    cardTransition(() => {
+        currentQuestion++;
+
+        if (currentQuestion < quiz.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    });
+}
+
+function updateProgress() {
+    const progress = document.getElementById("progress");
+    progress.style.width = (currentQuestion / quiz.length) * 100 + "%";
+}
+
+function showResult() {
+
+    document.querySelector(".quiz-container").innerHTML = `
+        <h2>🎉 Resultat</h2>
+        <p>Du fick <strong>${score} / ${maxScore}</strong> poäng</p>
+        <button onclick="location.reload()">Spela igen</button>
+    `;
+}
+
+/* start animation state */
+document.querySelector(".quiz-container").classList.add("card-in");
+
+loadQuestion();
+
+</script>
+
+</body>
+</html>
